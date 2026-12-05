@@ -1,2 +1,4 @@
 node_modules/
 *.zip
+live-tools/data/
+live-tools/.env

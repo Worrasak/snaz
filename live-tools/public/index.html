@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Tools · วิเคราะห์ไลฟ์ & แจ้งเตือน</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>📡 Live Tools</h1>
+    <div id="status" class="status"></div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="analytics" class="active">📊 วิเคราะห์ไลฟ์</button>
+    <button data-tab="reminders">🔔 แจ้งเตือนก่อนไลฟ์</button>
+    <button data-tab="log">🧾 บันทึกระบบ</button>
+  </nav>
+
+  <main>
+    <section id="tab-analytics" class="tab active">
+      <div id="demo-banner" class="banner" hidden>
+        กำลังแสดง <b>ข้อมูลตัวอย่าง</b> เพราะยังไม่ได้ใส่ <code>FB_PAGE_ID</code> และ <code>FB_PAGE_TOKEN</code> ในไฟล์ <code>.env</code>
+      </div>
+      <div class="toolbar" id="fb-actions" hidden>
+        <button id="btn-poll">🔄 ดึงยอดคนดูตอนนี้</button>
+        <button id="btn-import">📥 นำเข้าไลฟ์ย้อนหลัง</button>
+        <span id="fb-msg" class="muted"></span>
+      </div>
+
+      <div class="kpis" id="overview"></div>
+
+      <div class="card">
+        <h2>🕗 ช่วงเวลาที่คนดูเยอะที่สุด</h2>
+        <p class="muted">สีเข้ม = ยอดคนดูพร้อมกันสูงสุดเฉลี่ยสูง (ดูจากเวลาเริ่มไลฟ์ · เฉพาะไลฟ์ที่ระบบบันทึกเอง)</p>
+        <div id="best-top" class="chips"></div>
+        <div id="heatmap" class="heatmap-wrap"></div>
+      </div>
+
+      <div class="card">
+        <h2>📋 ไลฟ์ทั้งหมด</h2>
+        <div class="table-wrap">
+          <table id="sessions">
+            <thead>
+              <tr><th>วันที่</th><th>ชื่อไลฟ์</th><th>ยาว (นาที)</th><th>พีค</th><th>เฉลี่ย</th><th>อยู่ถึงท้าย</th><th>คอมเมนต์/นาที</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="detail" hidden></div>
+    </section>
+
+    <section id="tab-reminders" class="tab">
+      <div class="grid2">
+        <div class="card">
+          <h2>➕ ตั้งเวลาไลฟ์ใหม่</h2>
+          <div class="toolbar" id="fb-scheduled-wrap" hidden>
+            <button id="btn-fb-scheduled" type="button">ดึงไลฟ์ที่ตั้งเวลาไว้บน Facebook</button>
+          </div>
+          <div id="fb-scheduled" class="chips"></div>
+          <form id="schedule-form">
+            <label>ชื่อไลฟ์ <input name="title" required maxlength="120" placeholder="เช่น ไลฟ์ลดราคาสิ้นเดือน"></label>
+            <label>เวลาเริ่ม <input name="startAt" type="datetime-local" required></label>
+            <label>ลิงก์เพจ/ไลฟ์ <input name="link" type="url" placeholder="https://www.facebook.com/..."></label>
+            <fieldset>
+              <legend>ส่งแจ้งเตือนล่วงหน้า</legend>
+              <label class="inline"><input type="checkbox" name="offsets" value="1440" checked> 1 วัน</label>
+              <label class="inline"><input type="checkbox" name="offsets" value="180"> 3 ชั่วโมง</label>
+              <label class="inline"><input type="checkbox" name="offsets" value="60" checked> 1 ชั่วโมง</label>
+              <label class="inline"><input type="checkbox" name="offsets" value="30"> 30 นาที</label>
+              <label class="inline"><input type="checkbox" name="offsets" value="10" checked> 10 นาที</label>
+              <label class="inline"><input type="checkbox" name="offsets" value="0"> ตอนเริ่ม</label>
+            </fieldset>
+            <fieldset>
+              <legend>ส่งถึงใคร</legend>
+              <label class="inline"><input type="radio" name="audience" value="subscribers" checked> คนที่รับแจ้งเตือน (<span id="sub-count">0</span> คน)</label>
+              <label class="inline"><input type="radio" name="audience" value="all"> เพื่อนทุกคนของ LINE OA</label>
+              <p class="muted small">"คนที่รับแจ้งเตือน" จะเคารพคำสั่ง "หยุดแจ้งเตือน" · "เพื่อนทุกคน" ใช้ broadcast ของ LINE (คนที่บล็อกจะไม่ได้รับ แต่จะไม่สนใจคำสั่ง "หยุดแจ้งเตือน")</p>
+            </fieldset>
+            <label>ข้อความเอง (ไม่ใส่ก็ได้ ระบบมีข้อความให้)
+              <textarea name="message" rows="3" maxlength="1000" placeholder="ใช้ {title} {time} {link} {countdown} แทนค่าได้"></textarea>
+            </label>
+            <button type="submit" class="primary">บันทึกการแจ้งเตือน</button>
+            <span id="form-msg" class="muted"></span>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>📅 ไลฟ์ที่กำลังจะมาถึง</h2>
+          <div id="line-banner" class="banner" hidden>
+            ยังไม่ได้ใส่ <code>LINE_CHANNEL_ACCESS_TOKEN</code> ข้อความจะถูก <b>บันทึกเป็นการทดลอง</b> ยังไม่ส่งจริง
+          </div>
+          <div id="schedules"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-log" class="tab">
+      <div class="card">
+        <h2>🧾 บันทึกระบบ</h2>
+        <ul id="log" class="log"></ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
